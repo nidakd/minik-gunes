@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>ssevval &lt;3</title>
+<title>ssevvalim &lt;3</title>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,800;1,9..144,400&family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
@@ -37,7 +37,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 </style>
 </head>
 <body>
-<canvas id="c" role="img" aria-label="ssevval için ASCII karakterlerle çizilmiş deniz kıyısı: güneş doğunca açan sarı bir papatya turuncu yengeçler, Yengeç takımyıldızı ve Güneş tarot kartı çerçevesi"></canvas>
+<canvas id="c" role="img" aria-label="ssevvalim için ASCII karakterlerle çizilmiş deniz kıyısı: güneş doğunca açan sarı bir papatya turuncu yengeçler, Yengeç takımyıldızı ve Güneş tarot kartı çerçevesi"></canvas>
 <div class="arkana" id="ust">XIX</div>
 <div class="arkana" id="alt">GÜNEŞ</div>
 <div class="ui" id="ui">
@@ -46,7 +46,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 </div>
 <section class="kart" id="kart" aria-live="polite">
   <div class="tarih" id="tarih"></div>
-  <h2>ssevval &lt;3</h2>
+  <h2>ssevvalim &lt;3</h2>
   <p class="mesaj" id="mesaj"></p>
   <button id="tekrar" type="button">baştan izle</button>
 </section>
@@ -97,15 +97,15 @@ function boyutla(){
   document.getElementById('alt').style.top=(S-10)+'px';
   yaziMaskesi();
 }
-/* "ssevval <3" yazısını gizli canvas'a çizip hücre hücre okur */
+/* "ssevvalim <3" yazısını gizli canvas'a çizip hücre hücre okur */
 function yaziMaskesi(){
   const m=document.createElement('canvas');m.width=SUT;m.height=SAT;
   const g=m.getContext('2d');g.scale(1/cw,1/ch);
   let fs=Math.min(W*.2,S*.17);
   g.font=`800 ${fs}px "Fraunces",Georgia,serif`;
-  fs*=Math.min(1,W*.92/g.measureText('ssevval <3').width);   // dar ekranda sığdır
+  fs*=Math.min(1,W*.92/g.measureText('ssevvalim <3').width);   // dar ekranda sığdır
   g.font=`800 ${fs}px "Fraunces",Georgia,serif`;g.textAlign='center';g.textBaseline='middle';
-  g.fillText('ssevval <3',W/2,S*.16);
+  g.translate(W/2,S*.16);g.scale(1,W<520?1.45:1);g.fillText('ssevvalim <3',0,0);   // telefonda harfler daha uzun
   const d=g.getImageData(0,0,SUT,SAT).data;
   yazi=new Float32Array(SUT*SAT);
   for(let i=0;i<yazi.length;i++)yazi[i]=d[i*4+3]/255;
@@ -392,9 +392,9 @@ function kare(ms){
 const ui=document.getElementById('ui'),kart=document.getElementById('kart'),mesaj=document.getElementById('mesaj');
 const YAZILAR={
   gunduz:{ipucu:'güneşi doğurmak için ekrana dokun',dugme:'günü başlat ☼',no:'XIX',kart:'GÜNEŞ',
-          aciklama:'ssevval için ASCII ile çizilmiş deniz kıyısı: güneş doğunca açan sarı papatya, turuncu yengeçler ve Güneş tarot kartı'},
+          aciklama:'ssevvalim için ASCII ile çizilmiş deniz kıyısı: güneş doğunca açan sarı papatya, turuncu yengeçler ve Güneş tarot kartı'},
   gece:{ipucu:'şehrin ışıklarını yakmak için ekrana dokun',dugme:'ışıkları yak ✦',no:'XVIII',kart:'AY',
-        aciklama:'ssevval için ASCII ile çizilmiş New York gecesi: ışıkları yanan şehir, ay, Yengeç takımyıldızı, turuncu yengeçler ve Ay tarot kartı'}
+        aciklama:'ssevvalim için ASCII ile çizilmiş New York gecesi: ışıkları yanan şehir, ay, Yengeç takımyıldızı, turuncu yengeçler ve Ay tarot kartı'}
 };
 function temayiUygula(){
   const y=YAZILAR[GECE?'gece':'gunduz'], koy=(id,v)=>document.getElementById(id).textContent=v;
@@ -438,7 +438,7 @@ document.addEventListener('visibilitychange',saatiKontrolEt);
 setInterval(saatiKontrolEt,30000);
 temayiUygula();
 boyutla();
-document.fonts.ready.then(()=>document.fonts.load('800 40px Fraunces','ssevval <3')).then(yaziMaskesi);
+document.fonts.ready.then(()=>document.fonts.load('800 40px Fraunces','ssevvalim <3')).then(yaziMaskesi);
 requestAnimationFrame(kare);
 </script>
 </body>
