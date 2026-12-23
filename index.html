@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ssevval &lt;3</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,800;1,9..144,400&family=Caveat:wght@600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1030;color:#fff6e6;font:15px/1.5 "IBM Plex Mono",ui-monospace,Menlo,monospace}
+canvas{position:fixed;inset:0;width:100%;height:100%;cursor:pointer;touch-action:manipulation;transition:background-color 4s}
+canvas.gunduz{background:#241f45}
+button{font:600 15px "IBM Plex Mono",ui-monospace,monospace;min-height:44px;padding:0 24px;border:0;border-radius:999px;cursor:pointer;background:#ffd166;color:#2a1600}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.ui{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:0 16px;transition:opacity .5s}
+.ui span{text-shadow:0 1px 6px #000;font-size:13px}
+.ui.gizli{opacity:0;visibility:hidden}
+.kart{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));width:min(560px,calc(100% - 28px));max-height:60%;overflow:auto;transform:translate(-50%,24px);padding:14px 22px 16px;border-radius:22px;background:#fff8ecf2;color:#3b2a1a;text-align:center;box-shadow:0 18px 60px #0007;opacity:0;visibility:hidden;transition:opacity 1s,transform 1s,visibility 1s}
+.kart.acik{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.tarih{font-size:12px;opacity:.65}
+.kart h2{margin:4px 0 8px;font:600 clamp(32px,6vw,42px)/1.05 "Caveat",cursive;color:#c2571a}
+.mesaj{margin:0 0 12px;font:italic 400 clamp(17px,2.4vw,21px)/1.45 "Fraunces",Georgia,serif;white-space:pre-line}
+.mesaj span{opacity:0;transition:opacity .7s}
+.mesaj span.gorun{opacity:1}
+@media (max-height:500px){
+  .kart{max-height:calc(100% - 20px);bottom:10px;padding:8px 18px 10px}
+  .kart h2{font-size:28px;margin:0 0 4px}
+  .mesaj{font-size:15px;line-height:1.35;margin-bottom:8px}
+  .tarih{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){.kart,.mesaj span,.ui{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="ssevval için ASCII karakterlerle çizilmiş deniz kıyısı: güneş doğunca açan sarı bir papatya ve turuncu yengeçler"></canvas>
+<div class="ui" id="ui">
+  <span>güneşi doğurmak için ekrana dokun</span>
+  <button id="ac" type="button">günü başlat ☼</button>
+</div>
+<section class="kart" id="kart" aria-live="polite">
+  <div class="tarih" id="tarih"></div>
+  <h2>ssevval &lt;3</h2>
+  <p class="mesaj" id="mesaj"></p>
+  <button id="tekrar" type="button">baştan izle</button>
+</section>
+
+<script>
+/* ↓↓↓ MESAJI BURADAN DEĞİŞTİR (alt satır için \n) ↓↓↓ */
+const MESAJ = "benim minik kuşimmm, günün güzel gecen aydın olsun. bugünkü kahveni kitap okuyarak ve hedeflerimize odaklanarak karşılıklı içelim. seni seviyorum iyi ki varsın\u00a0<3";
+
+const RAMP=" .,:;-=+*#%@";
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const renk=document.createElement('canvas'),rctx=renk.getContext('2d');
+const az=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sinirla=v=>v<0?0:v>1?1:v;
+const yumusak=(a,b,x)=>{const t=sinirla((x-a)/(b-a));return t*t*(3-2*t);};
+const karistir=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const rast=(x,y)=>{const v=Math.sin(x*91.7+y*47.3)*24634.6345;return v-Math.floor(v);};
+
+let W,H,S,dpr,cw,ch,SUT,SAT,atlas,AW,AH,img,harf,yazi;
+let basla=null,zaman=[];
+
+function boyutla(){
+  W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);
+  cv.width=W*dpr;cv.height=H*dpr;
+  const kutu=document.getElementById('kart'),yer=document.getElementById('mesaj');
+  if(!yer.textContent)yer.textContent=MESAJ;            // kart yüksekliğini ölçmek için
+  S=Math.max(H*.45,H-kutu.offsetHeight-30);
+  cw=Math.max(W<520?2.6:3.5,Math.sqrt(W*H/2/(W<520?20000:28000)));ch=cw*2;      // telefonda daha ince detay
+  SUT=Math.ceil(W/cw);SAT=Math.ceil(H/ch);
+  renk.width=SUT;renk.height=SAT;img=rctx.createImageData(SUT,SAT);
+  harf=new Uint8Array(SUT*SAT);
+  AW=Math.ceil(cw*dpr);AH=Math.ceil(ch*dpr);
+  atlas=document.createElement('canvas');atlas.width=AW*RAMP.length;atlas.height=AH;
+  const a=atlas.getContext('2d');
+  a.font=`600 ${AH*.92}px "IBM Plex Mono",ui-monospace,monospace`;
+  a.fillStyle='#fff';a.textAlign='center';a.textBaseline='middle';
+  for(let i=1;i<RAMP.length;i++)a.fillText(RAMP[i],i*AW+AW/2,AH/2,AW);
+  yaziMaskesi();
+}
+/* "ssevval <3" yazısını gizli canvas'a çizip hücre hücre okur */
+function yaziMaskesi(){
+  const m=document.createElement('canvas');m.width=SUT;m.height=SAT;
+  const g=m.getContext('2d');g.scale(1/cw,1/ch);
+  let fs=Math.min(W*.2,S*.17);
+  g.font=`800 ${fs}px "Fraunces",Georgia,serif`;
+  fs*=Math.min(1,W*.92/g.measureText('ssevval <3').width);   // dar ekranda sığdır
+  g.font=`800 ${fs}px "Fraunces",Georgia,serif`;g.textAlign='center';g.textBaseline='middle';
+  g.fillText('ssevval <3',W/2,S*.13);
+  const d=g.getImageData(0,0,SUT,SAT).data;
+  yazi=new Float32Array(SUT*SAT);
+  for(let i=0;i<yazi.length;i++)yazi[i]=d[i*4+3]/255;
+}
+
+/* turuncu yengeç: (u,v) merkeze göre, yarıçap biriminde */
+function yengec(u,v,adim){
+  const TURUNCU=[1,.5,.08],ACIK=[1,.68,.2];
+  /* gözler */
+  for(const yon of [-1,1]){
+    const ex=u-yon*.32, ey=v+.82;
+    if(ex*ex+ey*ey<.05)return (ex*ex+ey*ey<.012)?[.15,.05,.05]:[1,1,1];
+    if(Math.abs(ex)<.07&&v>-.82&&v<-.4)return TURUNCU;
+  }
+  /* gövde */
+  const e=u*u+(v/.62)**2;
+  if(e<1){
+    if(Math.abs(v-.12-.16*(1-u*u*8))<.06&&Math.abs(u)<.3)return [.45,.1,.02];   // gülümseme
+    return karistir(ACIK,TURUNCU,sinirla(v+.6));
+  }
+  for(const yon of [-1,1]){
+    const x=u*yon;
+    /* kıskaç: ağzı açılıp kapanan daire */
+    const kx=x-1.42, ky=v+.58+.1*adim*yon;
+    if(kx*kx+ky*ky<.16&&Math.abs(Math.atan2(ky,kx)+1.3)>.32+.16*adim)return ACIK;
+    if(x>.8&&x<1.35&&Math.abs(v+(x-.8)*.9)<.12)return TURUNCU;
+    /* üç çift bacak */
+    for(let k=0;k<3;k++){
+      const q=x-.8, yol=-.05+k*.24+q*(.25+k*.2)+(k%2?-1:1)*adim*.12*q;
+      if(q>0&&q<.75&&Math.abs(v-yol)<.075)return TURUNCU;
+    }
+  }
+  return null;
+}
+/* küçük sarı papatya */
+function papatya(dx,dy,r){
+  const d=Math.hypot(dx,dy);
+  if(d<r*.34)return [1,.55,.05];
+  if(d<r*(.45+.55*Math.abs(Math.cos(Math.atan2(dy,dx)*4))))return [1,.93,.3];
+  return null;
+}
+
+/* her nokta için renk: p = gün doğumu ilerlemesi (0..1) */
+function sahne(x,y,p,t){
+  const R=Math.min(W*.2,S*.12);                 // çiçek ölçüsü
+  const fx=W/2+(az?0:Math.sin(t*1.1)*R*.05), fy=S*.45;
+  const zemin=S*.71;
+  const ufuk=S*.58, kum=S*.7;
+  const gx=W*.8, gy=ufuk+R-(ufuk+R-S*.3)*yumusak(0,.8,p), gr=R*.6;
+  const acik=yumusak(.25,1,p);
+
+  /* yengeçler yan yan yürür */
+  const yr=Math.max(17,Math.min(W*.06,S*.045));
+  const yengecler=[[.17,.82,0],[.82,.86,2.1],[.36,.93,4.2]];
+  for(const [ox,oy,faz] of yengecler){
+    const cx=W*ox+(az?0:Math.sin(t*.7+faz)*W*.05), cy=S*oy;
+    if(Math.abs(x-cx)<yr*2&&Math.abs(y-cy)<yr*1.3){
+      const c=yengec((x-cx)/yr,(y-cy)/yr,az?0:Math.sin(t*7+faz));
+      if(c)return c.map(v=>v*(.82+.18*p));
+    }
+  }
+
+  /* büyük papatya başı */
+  const dx=x-fx,dy=y-fy,d=Math.hypot(dx,dy),aci=Math.atan2(dy,dx);
+  if(d<R*.4){
+    const nokta=rast(Math.floor(x/cw),Math.floor(y/ch));
+    return [1,.55,.05].map(v=>v*(.65+.45*nokta)*(1.1-.4*d/R));
+  }
+  for(let kat=0;kat<2;kat++){
+    const dilim=Math.abs(Math.cos(aci*7+kat*Math.PI/2));
+    const uc=R*(.48+(.62-kat*.1)*acik*Math.pow(dilim,.45));
+    if(d<uc){
+      const taban=kat?[1,.82,.1]:[1,.95,.28];
+      return taban.map(v=>v*(.65+.45*dilim)*(.75+.25*p));
+    }
+  }
+  /* sap ve yapraklar */
+  if(y>fy&&y<zemin){
+    const k=(y-fy)/(zemin-fy), sx=fx+(W/2-fx)*k;
+    if(Math.abs(x-sx)<R*.08)return [.3,.8,.3];
+    for(const [yon,oran] of [[-1,.55],[1,.75]]){
+      const lx=x-(sx+yon*R*.42), ly=y-(fy+(zemin-fy)*oran)+(x-sx)*.45;
+      const e=(lx/(R*.42))**2+(ly/(R*.17))**2;
+      if(e<1)return [.35,.9,.3].map(v=>v*(1-.3*e));
+    }
+  }
+  /* saksı */
+  const sy=y-zemin;
+  if(sy>=0&&sy<R*.9){
+    const yari=sy<R*.18?R*.6:R*(.5-.16*(sy-R*.18)/(R*.72));
+    const n=(x-W/2)/yari;
+    if(Math.abs(n)<1)return [.95,.35,.3].map(v=>v*(.6+.4*Math.cos(n*1.4))*(sy<R*.18?1.15:1));
+  }
+  /* kumdaki küçük papatyalar */
+  for(const [ox,oy,b] of [[.08,.73,1],[.27,.76,.7],[.73,.74,.8],[.93,.76,1],[.66,.95,.7]]){
+    const r=yr*.75*b*(.55+.45*acik);
+    if(Math.abs(x-W*ox)<r&&Math.abs(y-S*oy)<r){
+      const c=papatya(x-W*ox,y-S*oy,r);
+      if(c)return c.map(v=>v*(.7+.3*p));
+    }
+  }
+  /* kumsal */
+  const kiyi=kum+Math.sin(x/W*9+(az?0:t*1.4))*S*.008;
+  if(y>kiyi){
+    if(y<kiyi+ch)return karistir([.3,.35,.5],[.7,.72,.72],p);      // köpük
+    const tane=rast(Math.floor(x/cw),Math.floor(y/ch));
+    return karistir([.17,.13,.2],[.62,.46,.28],p).map(v=>v*(.8+.35*tane));
+  }
+  /* deniz ve güneşin yansıması */
+  if(y>ufuk){
+    const dalga=Math.sin(y*.55-(az?0:t*2.2)+Math.sin(x*.03)*2);
+    let c=karistir([.06,.09,.25],[.08,.42,.62],p).map(v=>v*(.85+.25*dalga));
+    if(Math.abs(x-gx)<gr*(.5+(y-ufuk)/(kum-ufuk))&&dalga>.35)c=karistir(c,[1,.75,.3],p);
+    return c;
+  }
+  /* güneş ve dönen ışınlar */
+  const gd=Math.hypot(x-gx,y-gy);
+  if(gd<gr)return [1,.88,.3];
+  const isin=Math.cos(Math.atan2(y-gy,x-gx)*12+(az?0:t*.6));
+  if(gd>gr*1.3&&gd<gr*2&&isin>.75)return [1,.75,.2].map(v=>v*(.35+.6*p));
+  /* gökyüzü */
+  const h=y/ufuk;
+  const gece=karistir([.05,.06,.18],[.16,.12,.3],h);
+  const gunduz=karistir([.2,.4,.8],[1,.52,.42],h);
+  let c=karistir(gece,gunduz,p).map(v=>v*.64);
+  const isik=p*.25*Math.exp(-(gd-gr)/(gr*1.8));
+  c=[c[0]+isik,c[1]+isik*.7,c[2]+isik*.25];
+  const i=Math.floor(x/cw),j=Math.floor(y/ch);
+  if(rast(i,j)>.993){
+    const s=(1-p)*(az?.8:.6+.4*Math.sin(t*2+i));
+    c=[c[0]+s,c[1]+s,c[2]+s];
+  }
+  return c;
+}
+
+function kare(ms){
+  const t=ms/1000;
+  const p=basla===null?0:az?1:sinirla((t-basla)/4);
+  const veri=img.data;
+  for(let j=0,n=0;j<SAT;j++)for(let i=0;i<SUT;i++,n++){
+    const x=(i+.5)*cw,y=(j+.5)*ch;
+    let c=sahne(x,y,p,t);
+    const isim=yazi[n]>.42;
+    if(isim){
+      const par=.88+.12*Math.sin(x*.02-t*2);
+      c=[1*par,.9*par,.62*par];
+    }
+    /* açılınca süzülen yapraklar */
+    if(p>.9&&!az){
+      const kayan=j-Math.floor(t*6);
+      if(rast(i,kayan)>.9975)c=[1,.78,.2];
+    }
+    const r=sinirla(c[0]),g=sinirla(c[1]),b=sinirla(c[2]);
+    const tepe=Math.max(r,g,b,.001);
+    harf[n]=Math.min(RAMP.length-1,Math.round(Math.pow(tepe*.6+(r+g+b)/3*.4,1.2)*(RAMP.length-1)));
+    if(isim)harf[n]=RAMP.indexOf('#');
+    const k=(.5+.5*Math.sqrt(tepe))/tepe*255;
+    veri[n*4]=r*k;veri[n*4+1]=g*k;veri[n*4+2]=b*k;veri[n*4+3]=255;
+  }
+  rctx.putImageData(img,0,0);
+  const gw=cw*dpr,gh=ch*dpr;
+  ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,cv.width,cv.height);
+  for(let j=0,n=0;j<SAT;j++)for(let i=0;i<SUT;i++,n++)
+    if(harf[n])ctx.drawImage(atlas,harf[n]*AW,0,AW,AH,i*gw,j*gh,gw,gh);
+  ctx.globalCompositeOperation='source-in';ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(renk,0,0,SUT*gw,SAT*gh);
+  requestAnimationFrame(kare);
+}
+
+const ui=document.getElementById('ui'),kart=document.getElementById('kart'),mesaj=document.getElementById('mesaj');
+document.getElementById('tarih').textContent=new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
+
+function baslat(){
+  if(basla!==null)return;
+  basla=performance.now()/1000;
+  ui.classList.add('gizli');cv.classList.add('gunduz');
+  zaman.push(setTimeout(mesajiGoster,az?0:4200));
+}
+function mesajiGoster(){
+  mesaj.textContent='';
+  kart.classList.add('acik');
+  MESAJ.split(/( |\n)/).forEach((parca,i)=>{
+    const s=document.createElement('span');s.textContent=parca;mesaj.append(s);
+    zaman.push(setTimeout(()=>s.classList.add('gorun'),az?0:500+i*70));
+  });
+}
+function sifirla(){
+  zaman.forEach(clearTimeout);zaman=[];basla=null;
+  kart.classList.remove('acik');ui.classList.remove('gizli');cv.classList.remove('gunduz');
+}
+cv.addEventListener('pointerdown',baslat);
+document.getElementById('ac').addEventListener('click',baslat);
+document.getElementById('tekrar').addEventListener('click',sifirla);
+addEventListener('resize',boyutla);
+boyutla();
+document.fonts.ready.then(()=>document.fonts.load('800 40px Fraunces','ssevval <3')).then(yaziMaskesi);
+requestAnimationFrame(kare);
+</script>
+</body>
+</html>
