@@ -26,6 +26,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 /* tarot kartının yazıları */
 .arkana{position:fixed;left:50%;transform:translate(-50%,-50%);padding:0 10px;background:#241f45;color:#ffd166;font:600 12px/18px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.3em;text-indent:.3em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s}
 .dogdu .arkana{opacity:1;transition:opacity 1.2s 3s}
+.gece .arkana{background:#0d1030;color:#cdd6ff}
 @media (max-height:500px){
   .kart{max-height:calc(100% - 20px);bottom:10px;padding:8px 18px 10px}
   .kart h2{font-size:28px;margin:0 0 4px}
@@ -51,8 +52,18 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 </section>
 
 <script>
-/* ↓↓↓ MESAJI BURADAN DEĞİŞTİR (alt satır için \n) ↓↓↓ */
-const MESAJ = "benim minik kuşimmm, günün güzel gecen aydın olsun. bugünkü kahveni kitap okuyarak ve hedeflerimize odaklanarak karşılıklı içelim. seni seviyorum iyi ki varsın\u00a0<3";
+/* ↓↓↓ MESAJLARI BURADAN DEĞİŞTİR (alt satır için \n) ↓↓↓ */
+const GUNDUZ_MESAJI = "benim minik kuşimmm, günün güzel gecen aydın olsun. bugünkü kahveni kitap okuyarak ve hedeflerimize odaklanarak karşılıklı içelim. seni seviyorum iyi ki varsın\u00a0<3";
+const GECE_MESAJI = "şehrin bütün ışıkları yansa da benim en parlağım sensin. iyi geceler minik kuş\u00a0<3";
+
+/* 06.00–18.00 gündüz, kalanı gece (telefonun saati). Denemek için: ?tema=gece ya da ?tema=gunduz */
+const geceMi=()=>{
+  const tema=new URLSearchParams(location.search).get('tema');
+  if(tema)return tema==='gece';
+  const saat=new Date().getHours();
+  return saat<6||saat>=18;
+};
+let GECE=geceMi(), MESAJ=GECE?GECE_MESAJI:GUNDUZ_MESAJI;
 
 const RAMP=" .,:;-=+*#%@";
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -152,6 +163,102 @@ function takim(x,y){
   return 0;
 }
 
+/* New York: köprü, Empire State, Chrysler, yanan pencereler, ay */
+function sehir(x,y,p,t){
+  const R=Math.min(W*.2,S*.12), ufuk=S*.7, rihtim=S*.82;
+  const gx=W*.82, gy=ufuk+R-(ufuk+R-S*.36)*yumusak(0,.8,p), gr=R*.6;
+  const i=Math.floor(x/cw), j=Math.floor(y/ch);
+  const govde=[.17,.21,.4], isikli=[1,.82,.36];
+  const pencere=(taban)=>(i%3!==0&&j%2===0&&rast(i,j)<.08+.6*p)?isikli:taban;
+
+  /* yengeçler rıhtımda */
+  const yr=Math.max(17,Math.min(W*.06,S*.045));
+  const yen=yengecler(x,y,t,yr,[[.18,.87,0],[.8,.9,2.1],[.48,.95,4.2]]);
+  if(yen)return yen;
+
+  if(y>rihtim){
+    if(y<rihtim+ch)return [.5,.45,.55];
+    return [.15,.12,.22].map(v=>v*(.85+.35*rast(i,j))*(j%3?1:.7));
+  }
+
+  /* Brooklyn Köprüsü */
+  const k1=W*.08, k2=W*.29, ky=S*.53, en=Math.max(W*.022,cw*3), yol=S*.655;
+  for(const k of [k1,k2]){
+    const u=Math.abs(x-k);
+    if(u<en&&y>ky&&y<S*.73){
+      const kemer=Math.abs(u-en*.45)<en*.28&&y>ky+S*.025+Math.abs(u-en*.45)*1.2&&y<yol;
+      if(!kemer)return [.62,.42,.36].map(v=>v*(y<ky+ch?1.4:1));
+    }
+  }
+  if(x<W*.37){
+    if(Math.abs(y-yol)<ch*.6)return [.75,.55,.4];
+    let halat;
+    if(x>k1&&x<k2){const u=(x-k1)/(k2-k1)*2-1; halat=ky+(yol-ky-ch)*(1-u*u);}
+    else{const u=sinirla(x<k1?(k1-x)/k1:(x-k2)/(W*.08)); halat=ky+(yol-ky)*u;}
+    if(Math.abs(y-halat)<ch*.6)return (i%5===0&&p>.4)?[1,.95,.7]:[.65,.65,.85];
+    if(i%4===0&&y>halat&&y<yol)return [.35,.35,.55];
+  }
+
+  /* simge binalar */
+  if(y<ufuk){
+    const w=Math.max(W*.04,S*.038);
+    let u=Math.abs(x-W*.52);                                   // Empire State
+    const yari=y>S*.52?w*1.3:y>S*.42?w:y>S*.37?w*.6:y>S*.3?cw*.8:0;
+    if(u<yari){
+      if(y<S*.37)return [.85,.85,1];
+      if(y<S*.42)return p>.6?[1,.55,.65]:govde;                // tepesi pembe yanar
+      return pencere(govde);
+    }
+    u=Math.abs(x-W*.68);                                       // Chrysler
+    if(y>S*.47&&u<w*.8)return pencere([.2,.26,.44]);
+    if(y>S*.38&&y<=S*.47){
+      const k=(y-S*.38)/(S*.09);
+      if(u<w*.8*Math.pow(k,.7)+cw)return Math.floor(k*5+u/(w*.8)*1.4)%2?[.45,.5,.7]:[.7+.3*p,.75+.25*p,.9];
+    }
+    if(y>S*.32&&y<=S*.38&&u<cw*.8)return [.85,.85,1];
+    /* arkadaki binalar */
+    const bw=Math.max(W/13,cw*7), b=Math.floor(x/bw), tepe=ufuk-S*(.07+.14*rast(b,3));
+    if(y>tepe&&x-b*bw>cw)return pencere(govde.map(v=>v*(.7+.5*rast(b,9))));
+  }else{
+    /* East River ve yansımalar */
+    const dalga=Math.sin(y*.55-(az?0:t*2.2)+Math.sin(x*.03)*2);
+    let c=[.05,.09,.24].map(v=>v*(.85+.3*dalga));
+    if(rast(Math.floor(i/3),7)<.3&&dalga>.45)c=karistir(c,isikli,p*.75*(1-(y-ufuk)/(rihtim-ufuk)*.6));
+    if(Math.abs(x-gx)<gr*(.6+(y-ufuk)/(rihtim-ufuk))&&dalga>.3)c=karistir(c,[.85,.88,1],p);
+    return c;
+  }
+
+  /* ay */
+  const gd=Math.hypot(x-gx,y-gy);
+  if(gd<gr){
+    const hilal=Math.hypot(x-gx+gr*.45,y-gy+gr*.15)>gr*.95;
+    return hilal?[1,.96,.8]:[.62,.64,.78].map(v=>v*(.85+.3*rast(i,j)));
+  }
+  /* gökyüzü */
+  let c=karistir([.04,.05,.16],[.17,.12,.34],y/ufuk).map(v=>v*.75);
+  const hale=(.08+.18*p)*Math.exp(-(gd-gr)/(gr*1.2));
+  c=[c[0]+hale,c[1]+hale,c[2]+hale*1.3];
+  const yil=takim(x,y);
+  if(yil)c=karistir(c,[1,.95,.75],yil);
+  if(rast(i,j)>.992){
+    const par=az?.7:.55+.4*Math.sin(t*2+i);
+    c=[c[0]+par,c[1]+par,c[2]+par];
+  }
+  return c;
+}
+
+/* yan yan yürüyen yengeçler */
+function yengecler(x,y,t,yr,liste){
+  for(const [ox,oy,faz] of liste){
+    const cx=W*ox+(az?0:Math.sin(t*.7+faz)*W*.05), cy=S*oy;
+    if(Math.abs(x-cx)<yr*2&&Math.abs(y-cy)<yr*1.3){
+      const c=yengec((x-cx)/yr,(y-cy)/yr,az?0:Math.sin(t*7+faz));
+      if(c)return c;
+    }
+  }
+  return null;
+}
+
 /* her nokta için renk: p = gün doğumu ilerlemesi (0..1) */
 function sahne(x,y,p,t){
   const R=Math.min(W*.2,S*.12);                 // çiçek ölçüsü
@@ -161,21 +268,10 @@ function sahne(x,y,p,t){
   const gx=W*.8, gy=ufuk+R-(ufuk+R-S*.3)*yumusak(0,.8,p), gr=R*.6;
   const acik=yumusak(.25,1,p);
 
-  /* güneş kartının çift çizgili çerçevesi, gün doğarken belirir */
-  const kenar=Math.min(x,W-x,y,S-y)-10;
-  if(p>.5&&y<S&&(Math.abs(kenar)<cw*.6||Math.abs(kenar-cw*3)<cw*.6))
-    return [1,.8,.35].map(v=>v*yumusak(.5,1,p));
-
   /* yengeçler yan yan yürür */
   const yr=Math.max(17,Math.min(W*.06,S*.045));
-  const yengecler=[[.17,.82,0],[.82,.86,2.1],[.36,.93,4.2]];
-  for(const [ox,oy,faz] of yengecler){
-    const cx=W*ox+(az?0:Math.sin(t*.7+faz)*W*.05), cy=S*oy;
-    if(Math.abs(x-cx)<yr*2&&Math.abs(y-cy)<yr*1.3){
-      const c=yengec((x-cx)/yr,(y-cy)/yr,az?0:Math.sin(t*7+faz));
-      if(c)return c.map(v=>v*(.82+.18*p));
-    }
-  }
+  const yen=yengecler(x,y,t,yr,[[.17,.82,0],[.82,.86,2.1],[.36,.93,4.2]]);
+  if(yen)return yen.map(v=>v*(.82+.18*p));
 
   /* büyük papatya başı */
   const dx=x-fx,dy=y-fy,d=Math.hypot(dx,dy),aci=Math.atan2(dy,dx);
@@ -261,14 +357,18 @@ function kare(ms){
   const veri=img.data;
   for(let j=0,n=0;j<SAT;j++)for(let i=0;i<SUT;i++,n++){
     const x=(i+.5)*cw,y=(j+.5)*ch;
-    let c=sahne(x,y,p,t);
+    let c=GECE?sehir(x,y,p,t):sahne(x,y,p,t);
+    /* tarot kartının çift çizgili çerçevesi */
+    const kenar=Math.min(x,W-x,y,S-y)-10;
+    if(p>.5&&y<S&&(Math.abs(kenar)<cw*.6||Math.abs(kenar-cw*3)<cw*.6))
+      c=(GECE?[.75,.8,1]:[1,.8,.35]).map(v=>v*yumusak(.5,1,p));
     const isim=yazi[n]>.42;
     if(isim){
       const par=.88+.12*Math.sin(x*.02-t*2);
-      c=[1*par,.9*par,.62*par];
+      c=GECE?[.86*par,.9*par,1*par]:[1*par,.9*par,.62*par];
     }
     /* açılınca süzülen yapraklar */
-    if(p>.9&&!az){
+    if(p>.9&&!az&&!GECE){
       const kayan=j-Math.floor(t*6);
       if(rast(i,kayan)>.9975)c=[1,.78,.2];
     }
@@ -290,12 +390,32 @@ function kare(ms){
 }
 
 const ui=document.getElementById('ui'),kart=document.getElementById('kart'),mesaj=document.getElementById('mesaj');
-document.getElementById('tarih').textContent=new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
+const YAZILAR={
+  gunduz:{ipucu:'güneşi doğurmak için ekrana dokun',dugme:'günü başlat ☼',no:'XIX',kart:'GÜNEŞ',
+          aciklama:'ssevval için ASCII ile çizilmiş deniz kıyısı: güneş doğunca açan sarı papatya, turuncu yengeçler ve Güneş tarot kartı'},
+  gece:{ipucu:'şehrin ışıklarını yakmak için ekrana dokun',dugme:'ışıkları yak ✦',no:'XVIII',kart:'AY',
+        aciklama:'ssevval için ASCII ile çizilmiş New York gecesi: ışıkları yanan şehir, ay, Yengeç takımyıldızı, turuncu yengeçler ve Ay tarot kartı'}
+};
+function temayiUygula(){
+  const y=YAZILAR[GECE?'gece':'gunduz'], koy=(id,v)=>document.getElementById(id).textContent=v;
+  MESAJ=GECE?GECE_MESAJI:GUNDUZ_MESAJI;
+  document.body.classList.toggle('gece',GECE);
+  document.querySelector('#ui span').textContent=y.ipucu;
+  koy('ac',y.dugme);koy('ust',y.no);koy('alt',y.kart);
+  cv.setAttribute('aria-label',y.aciklama);
+  koy('tarih',new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'}));
+  mesaj.textContent=MESAJ;
+}
+/* sayfa açıkken saat 06 ya da 18 olursa tema kendiliğinden değişir */
+function saatiKontrolEt(){
+  if(geceMi()===GECE)return;
+  GECE=!GECE;sifirla();temayiUygula();boyutla();
+}
 
 function baslat(){
   if(basla!==null)return;
   basla=performance.now()/1000;
-  ui.classList.add('gizli');cv.classList.add('gunduz');document.body.classList.add('dogdu');
+  ui.classList.add('gizli');if(!GECE)cv.classList.add('gunduz');document.body.classList.add('dogdu');
   zaman.push(setTimeout(mesajiGoster,az?0:4200));
 }
 function mesajiGoster(){
@@ -314,6 +434,9 @@ cv.addEventListener('pointerdown',baslat);
 document.getElementById('ac').addEventListener('click',baslat);
 document.getElementById('tekrar').addEventListener('click',sifirla);
 addEventListener('resize',boyutla);
+document.addEventListener('visibilitychange',saatiKontrolEt);
+setInterval(saatiKontrolEt,30000);
+temayiUygula();
 boyutla();
 document.fonts.ready.then(()=>document.fonts.load('800 40px Fraunces','ssevval <3')).then(yaziMaskesi);
 requestAnimationFrame(kare);
