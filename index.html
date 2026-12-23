@@ -23,6 +23,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .mesaj{margin:0 0 12px;font:italic 400 clamp(17px,2.4vw,21px)/1.45 "Fraunces",Georgia,serif;white-space:pre-line}
 .mesaj span{opacity:0;transition:opacity .7s}
 .mesaj span.gorun{opacity:1}
+/* tarot kartının yazıları */
+.arkana{position:fixed;left:50%;transform:translate(-50%,-50%);padding:0 10px;background:#241f45;color:#ffd166;font:600 12px/18px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.3em;text-indent:.3em;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s}
+.dogdu .arkana{opacity:1;transition:opacity 1.2s 3s}
 @media (max-height:500px){
   .kart{max-height:calc(100% - 20px);bottom:10px;padding:8px 18px 10px}
   .kart h2{font-size:28px;margin:0 0 4px}
@@ -33,7 +36,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 </style>
 </head>
 <body>
-<canvas id="c" role="img" aria-label="ssevval için ASCII karakterlerle çizilmiş deniz kıyısı: güneş doğunca açan sarı bir papatya ve turuncu yengeçler"></canvas>
+<canvas id="c" role="img" aria-label="ssevval için ASCII karakterlerle çizilmiş deniz kıyısı: güneş doğunca açan sarı bir papatya turuncu yengeçler, Yengeç takımyıldızı ve Güneş tarot kartı çerçevesi"></canvas>
+<div class="arkana" id="ust">XIX</div>
+<div class="arkana" id="alt">GÜNEŞ</div>
 <div class="ui" id="ui">
   <span>güneşi doğurmak için ekrana dokun</span>
   <button id="ac" type="button">günü başlat ☼</button>
@@ -77,6 +82,8 @@ function boyutla(){
   a.font=`600 ${AH*.92}px "IBM Plex Mono",ui-monospace,monospace`;
   a.fillStyle='#fff';a.textAlign='center';a.textBaseline='middle';
   for(let i=1;i<RAMP.length;i++)a.fillText(RAMP[i],i*AW+AW/2,AH/2,AW);
+  document.getElementById('ust').style.top='10px';
+  document.getElementById('alt').style.top=(S-10)+'px';
   yaziMaskesi();
 }
 /* "ssevval <3" yazısını gizli canvas'a çizip hücre hücre okur */
@@ -87,7 +94,7 @@ function yaziMaskesi(){
   g.font=`800 ${fs}px "Fraunces",Georgia,serif`;
   fs*=Math.min(1,W*.92/g.measureText('ssevval <3').width);   // dar ekranda sığdır
   g.font=`800 ${fs}px "Fraunces",Georgia,serif`;g.textAlign='center';g.textBaseline='middle';
-  g.fillText('ssevval <3',W/2,S*.13);
+  g.fillText('ssevval <3',W/2,S*.16);
   const d=g.getImageData(0,0,SUT,SAT).data;
   yazi=new Float32Array(SUT*SAT);
   for(let i=0;i<yazi.length;i++)yazi[i]=d[i*4+3]/255;
@@ -130,6 +137,21 @@ function papatya(dx,dy,r){
   return null;
 }
 
+/* Yengeç takımyıldızı: yıldızların yeri (0..1) ve aralarındaki çizgiler */
+const YILDIZ=[[.56,0],[.5,.38],[.46,.57],[.08,.9],[.92,1]], BAG=[[0,1],[1,2],[2,3],[2,4]];
+function takim(x,y){
+  const gen=Math.min(W*.24,S*.3), boy=S*.22, x0=W*.07, y0=S*.29;
+  if(x<x0-10||x>x0+gen+10||y<y0-10||y>y0+boy+10)return 0;
+  for(const [u,v] of YILDIZ)if(Math.hypot(x-x0-u*gen,y-y0-v*boy)<cw*1.6)return 1;
+  for(const [a,b] of BAG){
+    const ax=x0+YILDIZ[a][0]*gen, ay=y0+YILDIZ[a][1]*boy;
+    const vx=x0+YILDIZ[b][0]*gen-ax, vy=y0+YILDIZ[b][1]*boy-ay;
+    const k=sinirla(((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy));
+    if(Math.hypot(x-ax-vx*k,y-ay-vy*k)<cw*.7)return .5;
+  }
+  return 0;
+}
+
 /* her nokta için renk: p = gün doğumu ilerlemesi (0..1) */
 function sahne(x,y,p,t){
   const R=Math.min(W*.2,S*.12);                 // çiçek ölçüsü
@@ -138,6 +160,11 @@ function sahne(x,y,p,t){
   const ufuk=S*.58, kum=S*.7;
   const gx=W*.8, gy=ufuk+R-(ufuk+R-S*.3)*yumusak(0,.8,p), gr=R*.6;
   const acik=yumusak(.25,1,p);
+
+  /* güneş kartının çift çizgili çerçevesi, gün doğarken belirir */
+  const kenar=Math.min(x,W-x,y,S-y)-10;
+  if(p>.5&&y<S&&(Math.abs(kenar)<cw*.6||Math.abs(kenar-cw*3)<cw*.6))
+    return [1,.8,.35].map(v=>v*yumusak(.5,1,p));
 
   /* yengeçler yan yan yürür */
   const yr=Math.max(17,Math.min(W*.06,S*.045));
@@ -215,6 +242,11 @@ function sahne(x,y,p,t){
   let c=karistir(gece,gunduz,p).map(v=>v*.64);
   const isik=p*.25*Math.exp(-(gd-gr)/(gr*1.8));
   c=[c[0]+isik,c[1]+isik*.7,c[2]+isik*.25];
+  const yil=takim(x,y);
+  if(yil){
+    const g=yil*(1-.7*p);
+    c=karistir(c,[1,.95,.75],g);
+  }
   const i=Math.floor(x/cw),j=Math.floor(y/ch);
   if(rast(i,j)>.993){
     const s=(1-p)*(az?.8:.6+.4*Math.sin(t*2+i));
@@ -263,7 +295,7 @@ document.getElementById('tarih').textContent=new Date().toLocaleDateString('tr-T
 function baslat(){
   if(basla!==null)return;
   basla=performance.now()/1000;
-  ui.classList.add('gizli');cv.classList.add('gunduz');
+  ui.classList.add('gizli');cv.classList.add('gunduz');document.body.classList.add('dogdu');
   zaman.push(setTimeout(mesajiGoster,az?0:4200));
 }
 function mesajiGoster(){
@@ -276,7 +308,7 @@ function mesajiGoster(){
 }
 function sifirla(){
   zaman.forEach(clearTimeout);zaman=[];basla=null;
-  kart.classList.remove('acik');ui.classList.remove('gizli');cv.classList.remove('gunduz');
+  kart.classList.remove('acik');ui.classList.remove('gizli');cv.classList.remove('gunduz');document.body.classList.remove('dogdu');
 }
 cv.addEventListener('pointerdown',baslat);
 document.getElementById('ac').addEventListener('click',baslat);
